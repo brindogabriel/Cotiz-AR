@@ -204,7 +204,7 @@ export function DollarDashboard() {
             rel="noopener noreferrer"
             className="text-emerald-400 hover:text-emerald-300 transition-colors"
           >
-            DolarApi.com
+            DolarApi.com 
           </a>
         </p>
       </footer>
