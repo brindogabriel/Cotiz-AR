@@ -122,6 +122,11 @@ export function PriceChart({ currencyType }: PriceChartProps) {
     )
   }
 
+  // Solo mostrar el gráfico para dólares (euro y real no tienen endpoint histórico)
+  if (currencyType !== "dolares") {
+    return null
+  }
+
   if (isLoading) {
     return (
       <div className="bg-gray-900 rounded-2xl p-4 md:p-6 border border-gray-800 mb-12">
@@ -133,12 +138,9 @@ export function PriceChart({ currencyType }: PriceChartProps) {
     )
   }
 
-  if (error) {
-    return (
-      <div className="bg-gray-900 rounded-2xl p-4 md:p-6 border border-gray-800 mb-12">
-        <p className="text-red-400 text-center">Error al cargar datos históricos</p>
-      </div>
-    )
+  // Si hay error o no hay datos, no mostrar nada
+  if (error || !historicalData || historicalData.length === 0) {
+    return null
   }
 
   return (

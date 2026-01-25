@@ -197,14 +197,14 @@ export function DollarDashboard() {
       {/* Footer */}
       <footer className="text-center mt-12 text-gray-500 text-sm">
         <p>
-          Datos proporcionados por{" "}
+          Datos proporcionados por
           <a
             href="https://dolarapi.com"
             target="_blank"
             rel="noopener noreferrer"
             className="text-emerald-400 hover:text-emerald-300 transition-colors"
           >
-            DolarApi.com
+            DolarApi.com 
           </a>
         </p>
       </footer>
