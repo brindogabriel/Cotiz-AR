@@ -6,6 +6,7 @@ import { Calculator } from "./calculator"
 import { PriceChart } from "./price-chart"
 import { CardSkeleton, CalculatorSkeleton } from "./card-skeleton"
 import { USFlag, EUFlag, BRFlag } from "./flags"
+import { CryptoComparison } from "./crypto-comparison"
 
 interface Quote {
   moneda: string
@@ -186,6 +187,9 @@ export function DollarDashboard() {
 
       {/* Price Chart */}
       <PriceChart currencyType={currencyType} />
+
+      {/* Crypto Comparison */}
+      <CryptoComparison />
 
       {/* Calculator Section */}
       {loading ? (
