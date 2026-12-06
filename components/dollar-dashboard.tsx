@@ -99,7 +99,9 @@ export function DollarDashboard() {
         >
           {config.title}
         </h1>
-        <p className="text-gray-400 text-lg">Valores actualizados en tiempo real - Argentina</p>
+        <p className="text-gray-400 text-lg">
+          Valores actualizados en tiempo real - Argentina
+        </p>
       </header>
 
       <div className="flex justify-center mb-6">
@@ -118,7 +120,9 @@ export function DollarDashboard() {
           <button
             onClick={() => setCurrencyType("euro")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all text-sm md:text-base ${
-              currencyType === "euro" ? "bg-indigo-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-800"
+              currencyType === "euro"
+                ? "bg-indigo-600 text-white"
+                : "text-gray-400 hover:text-white hover:bg-gray-800"
             }`}
           >
             <EUFlag className="w-6 h-4 rounded" />
@@ -127,7 +131,9 @@ export function DollarDashboard() {
           <button
             onClick={() => setCurrencyType("real")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all text-sm md:text-base ${
-              currencyType === "real" ? "bg-amber-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-800"
+              currencyType === "real"
+                ? "bg-amber-600 text-white"
+                : "text-gray-400 hover:text-white hover:bg-gray-800"
             }`}
           >
             <BRFlag className="w-6 h-4 rounded" />
@@ -169,21 +175,19 @@ export function DollarDashboard() {
 
       {/* Quotes Grid with Loading State */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-12">
-        {loading ? (
-          [...Array(currencyType === "dolares" ? 6 : 1)].map((_, i) => (
-            <CardSkeleton key={i} currencyType={currencyType} />
-          ))
-        ) : (
-          quotes.map((quote, index) => (
-            <DollarCard
-              key={quote.casa || index}
-              quote={quote}
-              isSelected={selectedQuote?.casa === quote.casa}
-              onSelect={() => setSelectedQuote(quote)}
-              currencyType={currencyType}
-            />
-          ))
-        )}
+        {loading
+          ? [...Array(currencyType === "dolares" ? 6 : 1)].map((_, i) => (
+              <CardSkeleton key={i} currencyType={currencyType} />
+            ))
+          : quotes.map((quote, index) => (
+              <DollarCard
+                key={quote.casa || index}
+                quote={quote}
+                isSelected={selectedQuote?.casa === quote.casa}
+                onSelect={() => setSelectedQuote(quote)}
+                currencyType={currencyType}
+              />
+            ))}
       </div>
 
       {/* Price Chart */}
@@ -193,23 +197,29 @@ export function DollarDashboard() {
       {loading ? (
         <CalculatorSkeleton currencyType={currencyType} />
       ) : (
-        selectedQuote && <Calculator quote={selectedQuote} allQuotes={quotes} currencyType={currencyType} />
+        selectedQuote && (
+          <Calculator
+            quote={selectedQuote}
+            allQuotes={quotes}
+            currencyType={currencyType}
+          />
+        )
       )}
 
       {/* Footer */}
       <footer className="text-center mt-12 text-gray-500 text-sm">
         <p>
-          Datos proporcionados por
+          Datos proporcionados por &nbsp;
           <a
             href="https://dolarapi.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-emerald-400 hover:text-emerald-300 transition-colors"
+            className="text-emerald-400 hover:text-emerald-300 transition-colors "
           >
-            DolarApi.com 
+            DolarApi.com
           </a>
         </p>
       </footer>
     </div>
-  )
+  );
 }
