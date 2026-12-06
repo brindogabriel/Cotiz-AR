@@ -26,7 +26,13 @@ interface PriceChartProps {
   currencyType: CurrencyType
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
+async function fetchHistoricalQuotes(url: string): Promise<HistoricalQuote[]> {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`Error ${res.status} al obtener el historial`)
+  const data: unknown = await res.json()
+  if (!Array.isArray(data)) throw new Error("Formato de historial inesperado")
+  return data as HistoricalQuote[]
+}
 
 const casaNames: Record<string, string> = {
   blue: "Blue",
@@ -50,7 +56,8 @@ const casaColors: Record<string, string> = {
   solidario: "#14b8a6",
 }
 
-const currencyConfig = {
+// ArgentinaDatos no publica historial de euro ni real; un endpoint null deja SWR sin petición.
+const currencyConfig: Record<CurrencyType, { title: string; gradient: string; endpoint: string | null }> = {
   dolares: {
     title: "Variación del Dólar",
     gradient: "from-green-400 to-emerald-500",
@@ -59,12 +66,12 @@ const currencyConfig = {
   euro: {
     title: "Variación del Euro",
     gradient: "from-blue-400 to-indigo-500",
-    endpoint: "https://api.argentinadatos.com/v1/cotizaciones/euros",
+    endpoint: null,
   },
   real: {
     title: "Variación del Real",
     gradient: "from-yellow-400 to-amber-500",
-    endpoint: "https://api.argentinadatos.com/v1/cotizaciones/reales",
+    endpoint: null,
   },
 }
 
@@ -74,7 +81,7 @@ export function PriceChart({ currencyType }: PriceChartProps) {
 
   const { data: historicalData, isLoading, error } = useSWR<HistoricalQuote[]>(
     config.endpoint,
-    fetcher,
+    fetchHistoricalQuotes,
     { revalidateOnFocus: false }
   )
 

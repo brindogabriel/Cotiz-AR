@@ -43,6 +43,7 @@ export function DollarDashboard() {
   useEffect(() => {
     async function fetchQuotes() {
       setLoading(true)
+      setError(null)
       try {
         const data = await fetchQuotesByType(currencyType)
         setQuotes(data)
@@ -58,6 +59,7 @@ export function DollarDashboard() {
 
   const refreshQuotes = async () => {
     setLoading(true)
+    setError(null)
     try {
       const data = await fetchQuotesByType(currencyType)
       setQuotes(data)
