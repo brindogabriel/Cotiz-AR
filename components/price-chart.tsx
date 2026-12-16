@@ -46,14 +46,14 @@ const casaNames: Record<string, string> = {
 }
 
 const casaColors: Record<string, string> = {
-  blue: "#10b981",
-  oficial: "#6366f1",
-  bolsa: "#f59e0b",
-  contadoconliqui: "#ec4899",
-  tarjeta: "#8b5cf6",
-  mayorista: "#06b6d4",
-  cripto: "#ef4444",
-  solidario: "#14b8a6",
+  blue: "var(--brand)",
+  oficial: "var(--blue)",
+  bolsa: "var(--brand)",
+  contadoconliqui: "var(--blue)",
+  tarjeta: "var(--brand)",
+  mayorista: "var(--blue)",
+  cripto: "var(--brand)",
+  solidario: "var(--blue)",
 }
 
 // ArgentinaDatos no publica historial de euro ni real; un endpoint null deja SWR sin petición.
@@ -77,6 +77,7 @@ const currencyConfig: Record<CurrencyType, { title: string; gradient: string; en
 
 export function PriceChart({ currencyType }: PriceChartProps) {
   const [selectedCasas, setSelectedCasas] = useState<string[]>(["blue", "oficial"])
+  const [period, setPeriod] = useState(30)
   const config = currencyConfig[currencyType]
 
   const { data: historicalData, isLoading, error } = useSWR<HistoricalQuote[]>(
@@ -90,6 +91,7 @@ export function PriceChart({ currencyType }: PriceChartProps) {
     const casas = [...new Set(historicalData.map((item) => item.casa))]
     return casas.filter((casa) => casaNames[casa])
   }, [historicalData])
+  const availableDays = useMemo(() => new Set(historicalData?.map((item) => item.fecha)).size, [historicalData])
 
   const chartData = useMemo(() => {
     if (!historicalData) return []
@@ -97,7 +99,7 @@ export function PriceChart({ currencyType }: PriceChartProps) {
     // Obtener los últimos 30 días únicos
     const uniqueDates = [...new Set(historicalData.map((item) => item.fecha))]
       .sort()
-      .slice(-30)
+      .slice(-period)
 
     return uniqueDates.map((fecha) => {
       const dayData: Record<string, string | number> = {
@@ -119,24 +121,23 @@ export function PriceChart({ currencyType }: PriceChartProps) {
 
       return dayData
     })
-  }, [historicalData, selectedCasas])
+  }, [historicalData, selectedCasas, period])
 
   const toggleCasa = (casa: string) => {
-    setSelectedCasas((prev) =>
-      prev.includes(casa)
-        ? prev.filter((c) => c !== casa)
-        : [...prev, casa]
-    )
+    setSelectedCasas((previous) => {
+      if (previous.includes(casa)) return previous.length > 1 ? previous.filter((item) => item !== casa) : previous
+      return [...previous, casa]
+    })
   }
 
   // Solo mostrar el gráfico para dólares (euro y real no tienen endpoint histórico)
   if (currencyType !== "dolares") {
-    return null
+    return <div className="surface unavailable-panel" role="status">La fuente histórica disponible en este proyecto cubre únicamente cotizaciones del dólar.</div>
   }
 
   if (isLoading) {
     return (
-      <div className="bg-gray-900 rounded-2xl p-4 md:p-6 border border-gray-800 mb-12">
+      <div className="chart-surface">
         <div className="animate-pulse">
           <div className="h-8 bg-gray-800 rounded w-64 mb-6" />
           <div className="h-64 md:h-80 bg-gray-800 rounded" />
@@ -145,37 +146,32 @@ export function PriceChart({ currencyType }: PriceChartProps) {
     )
   }
 
-  // Si hay error o no hay datos, no mostrar nada
-  if (error || !historicalData || historicalData.length === 0) {
-    return null
+  if (error) {
+    return <div className="surface unavailable-panel" role="alert">No se pudo cargar el historial de ArgentinaDatos. Probá actualizar más tarde.</div>
+  }
+  if (!historicalData || historicalData.length === 0) {
+    return <div className="surface unavailable-panel" role="status">No hay registros históricos disponibles para el período.</div>
   }
 
   return (
-    <div className="bg-gray-900 rounded-2xl p-4 md:p-6 border border-gray-800 mb-12">
-      <h2
-        className={`text-xl md:text-2xl font-bold bg-gradient-to-r ${config.gradient} bg-clip-text text-transparent mb-4`}
-      >
-        {config.title} - Últimos 30 días
+    <div className="chart-surface">
+      <h2 className="text-xl md:text-2xl font-bold text-foreground mb-4">
+        {config.title} - Últimos {period} días
       </h2>
+      <div className="currency-tabs" role="group" aria-label="Período histórico">
+        {[7, 30, 90, 365].map((days) => <button key={days} type="button" className={`currency-tab ${period === days ? "active" : ""}`} aria-pressed={period === days} disabled={availableDays < days} onClick={() => setPeriod(days)}>{days === 365 ? "1 año" : `${days} días`}</button>)}
+      </div>
 
       {/* Selector de tipos de dólar */}
       {availableCasas.length > 1 && (
         <div className="flex flex-wrap gap-2 mb-6">
           {availableCasas.map((casa) => (
-            <button
+<button
               key={casa}
               type="button"
+              aria-pressed={selectedCasas.includes(casa)}
               onClick={() => toggleCasa(casa)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                selectedCasas.includes(casa)
-                  ? "text-white"
-                  : "bg-gray-800 text-gray-400 hover:bg-gray-700"
-              }`}
-              style={{
-                backgroundColor: selectedCasas.includes(casa)
-                  ? casaColors[casa]
-                  : undefined,
-              }}
+              className={`chart-type-button ${selectedCasas.includes(casa) ? "selected" : ""}`}
             >
               {casaNames[casa]}
             </button>
@@ -189,30 +185,30 @@ export function PriceChart({ currencyType }: PriceChartProps) {
             data={chartData}
             margin={{ top: 5, right: 10, left: 0, bottom: 5 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis
               dataKey="date"
-              stroke="#9ca3af"
-              tick={{ fill: "#9ca3af", fontSize: 12 }}
-              tickLine={{ stroke: "#4b5563" }}
+              stroke="var(--muted)"
+              tick={{ fill: "var(--muted)", fontSize: 12 }}
+              tickLine={{ stroke: "var(--border)" }}
               interval="preserveStartEnd"
             />
             <YAxis
-              stroke="#9ca3af"
-              tick={{ fill: "#9ca3af", fontSize: 12 }}
-              tickLine={{ stroke: "#4b5563" }}
+              stroke="var(--muted)"
+              tick={{ fill: "var(--muted)", fontSize: 12 }}
+              tickLine={{ stroke: "var(--border)" }}
               tickFormatter={(value) => `$${value}`}
               domain={["dataMin - 20", "dataMax + 20"]}
               width={70}
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "#1f2937",
-                border: "1px solid #374151",
+                backgroundColor: "var(--surface-raised)",
+                border: "1px solid var(--border)",
                 borderRadius: "0.75rem",
-                color: "#f3f4f6",
+                color: "var(--foreground)",
               }}
-              labelStyle={{ color: "#9ca3af", marginBottom: "0.5rem" }}
+              labelStyle={{ color: "var(--muted)", marginBottom: "0.5rem" }}
               formatter={(value: number, name: string) => [
                 `$${value?.toLocaleString("es-AR")}`,
                 casaNames[name] || name,
@@ -231,7 +227,7 @@ export function PriceChart({ currencyType }: PriceChartProps) {
               <Legend
                 wrapperStyle={{ paddingTop: "1rem" }}
                 formatter={(value) => (
-                  <span className="text-gray-300 text-sm">
+                  <span className="chart-legend-name">
                     {casaNames[value] || value}
                   </span>
                 )}
@@ -258,7 +254,7 @@ export function PriceChart({ currencyType }: PriceChartProps) {
         </ResponsiveContainer>
       </div>
 
-      <p className="text-gray-500 text-xs md:text-sm text-center mt-4">
+      <p className="chart-footer">
         Fuente: ArgentinaDatos.com
       </p>
     </div>

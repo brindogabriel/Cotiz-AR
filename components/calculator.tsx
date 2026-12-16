@@ -1,9 +1,8 @@
 "use client"
 
 import type React from "react"
-
-import { useState, useEffect } from "react"
-import { USFlag, EUFlag, BRFlag } from "./flags"
+import { useEffect, useState } from "react"
+import { ArrowLeftRight, Info } from "lucide-react"
 
 interface Quote {
   moneda: string
@@ -20,254 +19,127 @@ interface CalculatorProps {
   currencyType: "dolares" | "euro" | "real"
 }
 
-const getFlagComponent = (currencyType: string) => {
-  switch (currencyType) {
-    case "euro":
-      return <EUFlag className="w-8 h-6 rounded" />
-    case "real":
-      return <BRFlag className="w-8 h-6 rounded" />
-    default:
-      return <USFlag className="w-8 h-6 rounded" />
-  }
-}
-
 export function Calculator({ quote, allQuotes, currencyType }: CalculatorProps) {
-  const [amount, setAmount] = useState<string>("100")
-  const [displayAmount, setDisplayAmount] = useState<string>("100")
+  const [amount, setAmount] = useState("100")
+  const [displayAmount, setDisplayAmount] = useState("100")
   const [mode, setMode] = useState<"buy" | "sell">("sell")
-  const [selectedCasa, setSelectedCasa] = useState<string>(quote.casa)
+  const [selectedCasa, setSelectedCasa] = useState(quote.casa)
 
   useEffect(() => {
     setSelectedCasa(quote.casa)
-  }, [quote])
-
-  const formatInputNumber = (value: string) => {
-    // Remover todo excepto números y coma
-    const cleanValue = value.replace(/[^\d,]/g, "")
-
-    // Separar parte entera y decimal
-    const parts = cleanValue.split(",")
-    let integerPart = parts[0].replace(/\D/g, "")
-    const decimalPart = parts[1]?.slice(0, 2) // Máximo 2 decimales
-
-    // Agregar puntos de miles
-    if (integerPart) {
-      integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".")
-    }
-
-    // Reconstruir el número formateado
-    if (decimalPart !== undefined) {
-      return `${integerPart},${decimalPart}`
-    }
-    return integerPart
-  }
-
-  const parseFormattedNumber = (value: string): number => {
-    // Remover puntos de miles y cambiar coma por punto para decimal
-    const numericValue = value.replace(/\./g, "").replace(",", ".")
-    return Number.parseFloat(numericValue) || 0
-  }
-
-  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const inputValue = e.target.value
-    const formatted = formatInputNumber(inputValue)
-    setDisplayAmount(formatted)
-    setAmount(formatted)
-  }
-
-  const handleQuickAmount = (quickAmount: string) => {
-    const num = Number.parseInt(quickAmount)
-    const formatted = num.toLocaleString("es-AR")
-    setDisplayAmount(formatted)
-    setAmount(formatted)
-  }
-
-  const currentQuote = allQuotes.find((q) => q.casa === selectedCasa) || quote
-  const rate = mode === "buy" ? currentQuote.compra : currentQuote.venta
-  const numericAmount = parseFormattedNumber(amount)
-
-  const convertedAmount = numericAmount * (rate || 0)
-  const reverseAmount = rate ? numericAmount / rate : 0
+  }, [quote.casa])
 
   const currencyConfig = {
-    dolares: { symbol: "USD", name: "Dólares Estadounidenses" },
-    euro: { symbol: "EUR", name: "Euros" },
-    real: { symbol: "BRL", name: "Reales Brasileños" },
-  }
-
+    dolares: { code: "USD", name: "Dólares estadounidenses" },
+    euro: { code: "EUR", name: "Euros" },
+    real: { code: "BRL", name: "Reales brasileños" },
+  } as const
   const config = currencyConfig[currencyType]
-  const flag = getFlagComponent(currencyType)
 
-  const accentColor =
-    currencyType === "euro" ? "text-indigo-400" : currencyType === "real" ? "text-amber-400" : "text-emerald-400"
-
-  const buttonActiveColor =
-    currencyType === "euro" ? "bg-indigo-600" : currencyType === "real" ? "bg-amber-600" : "bg-emerald-600"
-
-  const ringColor =
-    currencyType === "euro"
-      ? "focus:ring-indigo-500"
-      : currencyType === "real"
-        ? "focus:ring-amber-500"
-        : "focus:ring-emerald-500"
-
-  const formatARS = (value: number) => {
-    return value.toLocaleString("es-AR", {
-      style: "currency",
-      currency: "ARS",
-      minimumFractionDigits: 2,
-    })
+  const formatInputNumber = (value: string) => {
+    const cleanValue = value.replace(/[^\d,]/g, "")
+    const [rawInteger = "", decimalPart] = cleanValue.split(",")
+    const integerPart = rawInteger.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+    return decimalPart === undefined ? integerPart : `${integerPart},${decimalPart.slice(0, 2)}`
   }
 
-  const formatForeign = (value: number) => {
-    return value.toLocaleString("en-US", {
-      style: "currency",
-      currency: config.symbol,
-      minimumFractionDigits: 2,
-    })
+  const parseFormattedNumber = (value: string) => {
+    const parsed = Number.parseFloat(value.replace(/\./g, "").replace(",", "."))
+    return Number.isFinite(parsed) ? parsed : 0
   }
+
+  const handleAmountChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatInputNumber(event.target.value)
+    setDisplayAmount(formatted)
+    setAmount(formatted)
+  }
+
+  const handleQuickAmount = (value: string) => {
+    const formatted = Number(value).toLocaleString("es-AR")
+    setDisplayAmount(formatted)
+    setAmount(formatted)
+  }
+
+  const currentQuote = allQuotes.find((item) => item.casa === selectedCasa) || quote
+  const rate = mode === "buy" ? currentQuote.compra : currentQuote.venta
+  const numericAmount = parseFormattedNumber(amount)
+  const convertedAmount = numericAmount * rate
+  const reverseAmount = rate > 0 ? numericAmount / rate : 0
+
+  const formatARS = (value: number) =>
+    value.toLocaleString("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+  const formatForeign = (value: number) =>
+    value.toLocaleString("es-AR", { style: "currency", currency: config.code, minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
   return (
-    <section className="bg-gray-900 rounded-3xl p-6 md:p-8 border border-gray-800">
-      <h2 className="text-2xl md:text-3xl font-bold mb-6 flex items-center gap-3">
-        {flag}
-        Calculadora de Conversión
-      </h2>
+    <section className="conversion-panel" aria-labelledby="conversion-title">
+      <div className="conversion-heading">
+        <span className="conversion-mark" aria-hidden="true"><ArrowLeftRight size={19} /></span>
+        <div>
+          <div className="eyebrow">CONVERSIÓN</div>
+          <h3 id="conversion-title">Convertidor de monedas</h3>
+          <p>Valores referenciales de {currentQuote.nombre}.</p>
+        </div>
+      </div>
 
-      <div className="grid md:grid-cols-2 gap-8">
+      <div className="conversion-layout">
         {/* Left Column - Inputs */}
-        <div className="space-y-6">
+        <div className="conversion-controls">
           {/* Quote Selector - Solo mostrar si hay más de una cotización */}
           {allQuotes.length > 1 && (
-            <div>
-              <label className="block text-sm text-gray-400 mb-2 uppercase tracking-wider">Tipo de Cotización</label>
-              <select
-                value={selectedCasa}
-                onChange={(e) => setSelectedCasa(e.target.value)}
-                className={`w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:ring-2 ${ringColor} focus:border-transparent transition-all`}
-              >
-                {allQuotes.map((q) => (
-                  <option key={q.casa} value={q.casa}>
-                    {q.nombre}
-                  </option>
-                ))}
+            <div className="conversion-field">
+              <label htmlFor="conversion-quote">Tipo de cotización</label>
+              <select id="conversion-quote" value={selectedCasa} onChange={(event) => setSelectedCasa(event.target.value)}>
+                {allQuotes.map((item) => <option key={item.casa} value={item.casa}>{item.nombre}</option>)}
               </select>
             </div>
           )}
 
-          <div>
-            <label className="block text-sm text-gray-400 mb-2 uppercase tracking-wider">Tipo de Operación</label>
-            <div className="flex flex-col sm:flex-row bg-gray-800 rounded-xl p-1 gap-1">
-              <button
-                onClick={() => setMode("buy")}
-                className={`flex-1 py-3 px-3 rounded-lg font-medium transition-all text-sm ${
-                  mode === "buy" ? `${buttonActiveColor} text-white` : "text-gray-400 hover:text-white"
-                }`}
-              >
-                <span className="block sm:hidden">Compra</span>
-                <span className="hidden sm:block">{config.symbol} → ARS</span>
+          <div className="conversion-field">
+            <span className="conversion-label">Operación</span>
+            <div className="conversion-segment" role="group" aria-label="Tipo de conversión">
+              <button type="button" aria-pressed={mode === "buy"} className={mode === "buy" ? "selected" : ""} onClick={() => setMode("buy")}>
+                {config.code} a ARS
               </button>
-              <button
-                onClick={() => setMode("sell")}
-                className={`flex-1 py-3 px-3 rounded-lg font-medium transition-all text-sm ${
-                  mode === "sell" ? `${buttonActiveColor} text-white` : "text-gray-400 hover:text-white"
-                }`}
-              >
-                <span className="block sm:hidden">Venta</span>
-                <span className="hidden sm:block">ARS → {config.symbol}</span>
+              <button type="button" aria-pressed={mode === "sell"} className={mode === "sell" ? "selected" : ""} onClick={() => setMode("sell")}>
+                ARS a {config.code}
               </button>
             </div>
-            <p className="text-xs text-gray-500 mt-2 sm:hidden">
-              {mode === "buy" ? `Convertir ${config.symbol} a Pesos` : `Convertir Pesos a ${config.symbol}`}
-            </p>
           </div>
 
           {/* Amount Input */}
-          <div>
-            <label className="block text-sm text-gray-400 mb-2 uppercase tracking-wider">
-              {mode === "buy" ? `Cantidad en ${config.symbol}` : "Cantidad en ARS"}
-            </label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-xl">$</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={displayAmount}
-                onChange={handleAmountChange}
-                placeholder="0,00"
-                className={`w-full bg-gray-800 border border-gray-700 rounded-xl pl-10 pr-16 py-4 text-2xl font-bold text-gray-100 focus:outline-none focus:ring-2 ${ringColor} focus:border-transparent transition-all`}
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium text-sm">
-                {mode === "buy" ? config.symbol : "ARS"}
-              </span>
+          <div className="conversion-field">
+            <label htmlFor="conversion-amount">{mode === "buy" ? `Cantidad en ${config.code}` : "Cantidad en ARS"}</label>
+            <div className="conversion-amount">
+              <span aria-hidden="true">{mode === "buy" ? config.code : "ARS"}</span>
+              <input id="conversion-amount" type="text" inputMode="decimal" value={displayAmount} onChange={handleAmountChange} placeholder="0,00" aria-label={mode === "buy" ? `Cantidad en ${config.code}` : "Cantidad en pesos argentinos"} />
             </div>
           </div>
 
           {/* Quick Amounts */}
-          <div>
-            <label className="block text-sm text-gray-400 mb-2 uppercase tracking-wider">Montos Rápidos</label>
-            <div className="flex flex-wrap gap-2">
-              {(mode === "buy" ? ["100", "500", "1000", "5000"] : ["10000", "50000", "100000", "500000"]).map(
-                (quickAmount) => (
-                  <button
-                    key={quickAmount}
-                    onClick={() => handleQuickAmount(quickAmount)}
-                    className="px-4 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-sm font-medium transition-colors"
-                  >
-                    ${Number.parseInt(quickAmount).toLocaleString("es-AR")}
-                  </button>
-                ),
-              )}
+          <div className="conversion-field">
+            <span className="conversion-label">Montos rápidos</span>
+            <div className="conversion-quick-amounts">
+              {(mode === "buy" ? ["100", "500", "1000", "5000"] : ["10000", "50000", "100000", "500000"]).map((quickAmount) => (
+                <button type="button" key={quickAmount} onClick={() => handleQuickAmount(quickAmount)}>
+                  {mode === "buy" ? `${config.code} ` : "$"}{Number(quickAmount).toLocaleString("es-AR")}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
         {/* Right Column - Results */}
-        <div className="bg-gray-800/50 rounded-2xl p-6 border border-gray-700">
-          <div className="mb-6">
-            <p className="text-sm text-gray-500 uppercase tracking-wider mb-1">
-              Cotización {mode === "buy" ? "Compra" : "Venta"}
-            </p>
-            <p className={`text-3xl font-bold ${accentColor}`}>{formatARS(rate || 0)}</p>
-            <p className="text-sm text-gray-500">por {config.symbol}</p>
-          </div>
-
-          <div className="h-px bg-gray-700 my-6"></div>
-
-          {mode === "buy" ? (
-            <div>
-              <p className="text-sm text-gray-500 uppercase tracking-wider mb-2">
-                {formatForeign(numericAmount)} equivalen a
-              </p>
-              <p className="text-2xl sm:text-4xl md:text-5xl font-bold text-white mb-2 break-all">
-                {formatARS(convertedAmount)}
-              </p>
-              <p className="text-gray-400">Pesos Argentinos</p>
-            </div>
-          ) : (
-            <div>
-              <p className="text-sm text-gray-500 uppercase tracking-wider mb-2">
-                {formatARS(numericAmount)} equivalen a
-              </p>
-              <p className="text-2xl sm:text-4xl md:text-5xl font-bold text-white mb-2 break-all">
-                {formatForeign(reverseAmount)}
-              </p>
-              <p className="text-gray-400">{config.name}</p>
-            </div>
-          )}
-
-          <div className="mt-6 p-4 bg-gray-900/50 rounded-xl">
-            <p className="text-xs text-gray-500 flex items-center gap-2">
-              <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              Los valores son referenciales. Consultá con tu operador para valores exactos.
-            </p>
-          </div>
+        <div className="conversion-result" aria-live="polite">
+          <div className="conversion-rate-label">Cotización {mode === "buy" ? "compra" : "venta"}</div>
+          <div className="conversion-rate">{formatARS(rate)}</div>
+          <div className="conversion-rate-caption">por 1 {config.code}</div>
+          <div className="conversion-divider" />
+          <div className="conversion-equation">{mode === "buy" ? formatForeign(numericAmount) : formatARS(numericAmount)} equivalen a</div>
+          <div className="conversion-total">{mode === "buy" ? formatARS(convertedAmount) : formatForeign(reverseAmount)}</div>
+          <div className="conversion-currency-name">{mode === "buy" ? "Pesos argentinos" : config.name}</div>
+          <div className="conversion-disclaimer"><Info size={16} aria-hidden="true" /><span>Cálculo referencial según la cotización indicada. El importe real puede variar por comisiones y condiciones del operador.</span></div>
         </div>
       </div>
     </section>
