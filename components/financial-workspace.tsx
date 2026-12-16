@@ -83,7 +83,7 @@ export function FinancialWorkspace() {
 
   function changeSection(item: Section) { setSection(item); setMobileMenu(false) }
   function SidebarNav({ compact = false }: { compact?: boolean }) {
-    return <nav className={compact ? "mobile-nav-list" : "side-nav"} aria-label="Navegación principal">{navItems.map(({ name, icon: Icon }) => <button key={name} type="button" onClick={() => changeSection(name)} aria-current={section === name ? "page" : undefined} className={`nav-link ${section === name ? "nav-link-active" : ""}`}><Icon size={19} strokeWidth={1.8}/><span>{name}</span>{section === name && <span className="nav-current"/>}</button>)}</nav>
+    return <nav className={compact ? "mobile-nav-list" : "side-nav"} aria-label="Navegación principal">{navItems.map(({ name, icon: Icon }) => <button key={name} type="button" onClick={() => changeSection(name)} aria-current={section === name ? "page" : undefined} className={`nav-link ${section === name ? "nav-link-active" : ""}`}><Icon size={19} strokeWidth={1.8}/><span>{name}</span></button>)}</nav>
   }
 
   return <div className={`app-shell ${dark ? "theme-dark" : "theme-light"}`}>
