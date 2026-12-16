@@ -11,7 +11,7 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 
 export const metadata: Metadata = {
   title: "Cotiz-AR | Cotizaciones y herramientas financieras de Argentina",
-  description: "Consultá cotizaciones argentinas, compará brechas y simulá escenarios financieros con fuentes y cálculos transparentes.",
+  description: "Consultá cotizaciones argentinas, simulá rendimientos y estimá compras internacionales con datos y límites transparentes.",
 }
 
 export default function RootLayout({

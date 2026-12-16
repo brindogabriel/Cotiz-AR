@@ -60,7 +60,8 @@ export function Calculator({ quote, allQuotes, currencyType }: CalculatorProps) 
     setAmount(formatted)
   }
 
-  const currentQuote = allQuotes.find((item) => item.casa === selectedCasa) || quote
+  const eligibleQuotes = allQuotes.filter((item) => !["mayorista", "tarjeta", "solidario"].includes(item.casa) && item.compra > 0 && item.venta > 0)
+  const currentQuote = eligibleQuotes.find((item) => item.casa === selectedCasa) || eligibleQuotes[0] || quote
   const rate = mode === "buy" ? currentQuote.compra : currentQuote.venta
   const numericAmount = parseFormattedNumber(amount)
   const convertedAmount = numericAmount * rate
@@ -87,11 +88,11 @@ export function Calculator({ quote, allQuotes, currencyType }: CalculatorProps) 
         {/* Left Column - Inputs */}
         <div className="conversion-controls">
           {/* Quote Selector - Solo mostrar si hay más de una cotización */}
-          {allQuotes.length > 1 && (
+          {eligibleQuotes.length > 1 && (
             <div className="conversion-field">
               <label htmlFor="conversion-quote">Tipo de cotización</label>
               <select id="conversion-quote" value={selectedCasa} onChange={(event) => setSelectedCasa(event.target.value)}>
-                {allQuotes.map((item) => <option key={item.casa} value={item.casa}>{item.nombre}</option>)}
+                {eligibleQuotes.map((item) => <option key={item.casa} value={item.casa}>{item.nombre}</option>)}
               </select>
             </div>
           )}

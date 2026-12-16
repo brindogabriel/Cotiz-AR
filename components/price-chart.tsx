@@ -39,10 +39,8 @@ const casaNames: Record<string, string> = {
   oficial: "Oficial",
   bolsa: "MEP",
   contadoconliqui: "CCL",
-  tarjeta: "Tarjeta",
-  mayorista: "Mayorista",
+  mayorista: "Mayorista · referencia",
   cripto: "Cripto",
-  solidario: "Solidario",
 }
 
 const casaColors: Record<string, string> = {
@@ -89,7 +87,7 @@ export function PriceChart({ currencyType }: PriceChartProps) {
   const availableCasas = useMemo(() => {
     if (!historicalData) return []
     const casas = [...new Set(historicalData.map((item) => item.casa))]
-    return casas.filter((casa) => casaNames[casa])
+    return casas.filter((casa) => casaNames[casa] && casa !== "tarjeta" && casa !== "solidario")
   }, [historicalData])
   const availableDays = useMemo(() => new Set(historicalData?.map((item) => item.fecha)).size, [historicalData])
 
